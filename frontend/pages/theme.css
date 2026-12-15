@@ -1,0 +1,64 @@
+/* 
+  HealthLink Design Tokens & Color Distribution
+  60% White / Light Background
+  30% Blue Shades (Trust, Medical Precision, Authority)
+  10% Green & Accent Colors (Vitality, Healing, Success, Status)
+*/
+
+:root {
+  /* 60% White / Light Background */
+  --bg-color: #ffffff;
+  --bg-secondary: #f8fafc;
+  --bg-card: #ffffff;
+  --border-light: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  
+  /* 30% Blue Shades */
+  --primary-color: #2563eb;
+  --primary-dark: #1d4ed8;
+  --primary-light: #eff6ff;
+  --primary-blue: #2563eb;
+  --primary-blue-dark: #1e40af;
+  --primary-blue-hover: #1d4ed8;
+  --nav-bg: rgba(255, 255, 255, 0.95);
+  --card-bg: #ffffff;
+  
+  /* 10% Green & Accent Colors */
+  --accent-green: #10b981;
+  --accent-green-hover: #059669;
+  --accent-green-light: #ecfdf5;
+  --accent-green-dark: #047857;
+  --accent-teal: #14b8a6;
+}
+
+[data-theme='dark'] {
+  --bg-color: #0b1120;
+  --bg-secondary: #0f172a;
+  --bg-card: #1e293b;
+  --border-light: #334155;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  
+  --primary-color: #3b82f6;
+  --primary-dark: #2563eb;
+  --primary-light: #1e3a8a;
+  --primary-blue: #3b82f6;
+  --primary-blue-dark: #60a5fa;
+  --primary-blue-hover: #2563eb;
+  --nav-bg: rgba(15, 23, 42, 0.95);
+  --card-bg: #1e293b;
+  
+  --accent-green: #10b981;
+  --accent-green-hover: #34d399;
+  --accent-green-light: #064e3b;
+  --accent-green-dark: #6ee7b7;
+  --accent-teal: #2dd4bf;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  transition: background-color 0.3s ease, color 0.3s ease;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+}
