@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { useTheme } from '../context/ThemeContext'; // Using the custom hook you defined
 import '../pages/theme.css'
 

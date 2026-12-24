@@ -16,8 +16,6 @@ const ChatPage = () => {
   const [currentUser, setCurrentUser] = useState(null);
   const [isTyping, setIsTyping] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
-  const [messageToDelete, setMessageToDelete] = useState(null);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
   const messagesEndRef = useRef(null);
@@ -27,13 +25,10 @@ const ChatPage = () => {
 
   // Chat store
   const {
-    chats,
     currentChat,
     messages,
     isLoading,
     error,
-    isConnected,
-    unreadCount,
     pagination,
     connectSocket,
     disconnectSocket,
@@ -44,14 +39,12 @@ const ChatPage = () => {
     setCurrentChat,
     clearCurrentChat,
     markMessagesAsRead,
-    deleteMessage,
     clearError,
     setError,
     startTyping,
     stopTyping,
     isMessageFromCurrentUser,
     getFormattedChats,
-    updateChatWithNewMessage,
     typingUsers,
     onlineUsers,
     getChatParticipant
@@ -60,16 +53,12 @@ const ChatPage = () => {
   // Auth stores
   const {
     doctor,
-    isAuthenticated: isDoctorAuthenticated,
     getAllDoctors,
-    checkAuth: checkDoctorAuth
   } = useDoctorAuthStore();
 
   const {
     client,
-    isAuthenticated: isClientAuthenticated,
     getAllClients,
-    checkAuth: checkClientAuth
   } = useClientAuthStore();
 
   const getCurrentUserId = () => {
@@ -136,11 +125,8 @@ const ChatPage = () => {
     }
   }, [currentChat, messages, markMessagesAsRead, isMessageFromCurrentUser]);
 
-  const [loading, setLoading] = useState(false);
-
   const fetchContacts = async () => {
     try {
-      setLoading(true);
       if (userType === 'Client') {
         const result = await getAllDoctors({ verified: 'true' });
         if (result.success) setContacts(result.data);
@@ -148,10 +134,8 @@ const ChatPage = () => {
         const result = await getAllClients();
         if (result.success) setContacts(result.data);
       }
-    } catch (error) {
+    } catch (_error) {
       setError('Failed to fetch contacts');
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -180,7 +164,7 @@ const ChatPage = () => {
       await createOrGetChat(contact._id, participantType);
       setSelectedChat(contact);
       setShowContactList(false);
-    } catch (error) {
+    } catch (_error) {
       setError('Failed to create chat');
     }
   };
@@ -198,7 +182,7 @@ const ChatPage = () => {
 
       setSelectedChat(otherParticipant.userId);
       setShowContactList(false);
-    } catch (error) {
+    } catch (_error) {
       setError('Failed to load chat');
     }
   };
@@ -231,7 +215,7 @@ const ChatPage = () => {
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       setShowEmojiPicker(false);
-    } catch (error) {
+    } catch (_error) {
       setError('Failed to send message');
     }
   };
@@ -244,16 +228,6 @@ const ChatPage = () => {
         return;
       }
       setSelectedFile(file);
-    }
-  };
-
-  const handleDeleteMessage = async (messageId) => {
-    try {
-      await deleteMessage(currentChat._id, messageId);
-      setShowDeleteConfirm(false);
-      setMessageToDelete(null);
-    } catch (error) {
-      setError('Failed to delete message');
     }
   };
 
@@ -278,7 +252,7 @@ const ChatPage = () => {
     if (currentChat && pagination.hasMore && !isLoading) {
       try {
         await getChatMessages(currentChat._id, pagination.currentPage + 1);
-      } catch (error) {
+      } catch (_error) {
         setError('Failed to load more messages');
       }
     }

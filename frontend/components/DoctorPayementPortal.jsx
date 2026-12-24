@@ -25,7 +25,7 @@ const DoctorPaymentPortal = () => {
         }
 
         await fetchPaymentHistory();
-      } catch (err) {
+      } catch (_err) {
         setError('Failed to initialize data');
         setLoading(false);
       }

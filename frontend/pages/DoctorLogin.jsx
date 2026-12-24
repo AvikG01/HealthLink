@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import useDoctorAuthStore from '../store/doctorAuthStore';
 import { useTheme } from '../context/ThemeContext';
 
-const DoctorLogin = () => {
+const DoctorLogin = ({ onSuccess }) => {
   const navigate = useNavigate();
   const { theme } = useTheme();
-  const { login, doctor, error, isLoading, clearError } = useDoctorAuthStore();
+  const { login, doctor, error, isLoggingIn, clearError } = useDoctorAuthStore();
   
   const [formData, setFormData] = useState({
     email: '',
@@ -65,6 +65,7 @@ const DoctorLogin = () => {
     });
     
     if (result.success) {
+      onSuccess?.();
       navigate('/doctordashboard'); // Also fixed the route to match the useEffect check
     }
   };
@@ -185,16 +186,16 @@ const DoctorLogin = () => {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               type="submit"
-              disabled={isLoading}
+              disabled={isLoggingIn}
               className={`group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white ${
                 theme === 'dark'
                   ? 'bg-blue-500 hover:bg-blue-600'
                   : 'bg-blue-600 hover:bg-blue-700'
               } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-300 ${
-                isLoading ? 'opacity-70 cursor-not-allowed' : ''
+                isLoggingIn ? 'opacity-70 cursor-not-allowed' : ''
               }`}
             >
-              {isLoading ? (
+              {isLoggingIn ? (
                 <span className="flex items-center">
                   <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>

@@ -4,6 +4,7 @@ import Doctor from "../models/doctor.models.js";
 import Client from "../models/client.model.js";
 import Chat from "../models/chat.model.js";
 import VideoCall from "../models/video.model.js";
+import { ACCESS_TOKEN_SECRET } from "../config/auth.js";
 
 // Store connected users with enhanced tracking
 const connectedUsers = new Map();
@@ -13,7 +14,7 @@ const activeCallRooms = new Map(); // roomId => { participants, callData }
 // Authenticate socket connection
 const authenticateSocket = async (socket, token) => {
   try {
-    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    const decoded = jwt.verify(token, ACCESS_TOKEN_SECRET);
 
     // Try to find in Doctor collection first
     let user = await Doctor.findById(decoded._id).select('name email avatar specialization');
