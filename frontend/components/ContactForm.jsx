@@ -34,7 +34,6 @@ const ContactForm = () => {
   };
   
   // Theme-based styles
-  const bgColor = theme === 'dark' ? 'bg-gray-800' : 'bg-gray-50';
   const cardBg = theme === 'dark' ? 'bg-gray-700' : 'bg-white';
   const textColor = theme === 'dark' ? 'text-gray-100' : 'text-gray-900';
   const subTextColor = theme === 'dark' ? 'text-gray-300' : 'text-gray-600';

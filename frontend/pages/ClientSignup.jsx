@@ -109,7 +109,7 @@ const ClientSignup = () => {
       } else {
         setStoreError(result.error || 'Registration failed. Please try again.');
       }
-    } catch (err) {
+    } catch (_err) {
       setStoreError('Registration failed. Please try again.');
     }
   };
@@ -137,7 +137,7 @@ const ClientSignup = () => {
           otp: result.error || 'Invalid OTP. Please try again.'
         });
       }
-    } catch (err) {
+    } catch (_err) {
       setFormErrors({
         ...formErrors,
         otp: 'Error verifying OTP. Please try again.'
@@ -169,7 +169,7 @@ const ClientSignup = () => {
           emailCode: result.error || "Invalid verification code. Please try again.",
         });
       }
-    } catch (err) {
+    } catch (_err) {
       setFormErrors({
         ...formErrors,
         emailCode: "Error verifying email. Please try again.",

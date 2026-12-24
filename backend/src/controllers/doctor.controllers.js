@@ -5,10 +5,10 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import jwt from "jsonwebtoken";
-import bcrypt from "bcryptjs";
 import nodemailer from "nodemailer";
 import { uploadToCloud } from "../utils/cloudinary.js";
 import { sendOtp } from "../utils/sendotp.js";
+import { REFRESH_TOKEN_SECRET } from "../config/auth.js";
 const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
 
 const transporter = nodemailer.createTransport({
@@ -45,7 +45,7 @@ const registerDoctor = asyncHandler(async (req, res) => {
   try {
     const { name, email, phone, password, specialization, experience, degree, age, gender } = req.body;
 
-    if ([name, email, phone, password, specialization, experience, degree, age, gender].some((field) => !field?.trim())) {
+    if ([name, email, phone, password, specialization, experience, degree, age, gender].some((field) => !field?.toString().trim())) {
       throw new ApiError(400, "All fields are required");
     }
 
@@ -113,7 +113,13 @@ const verifyEmail = asyncHandler(async (req, res) => {
   doctor.otpExpires = undefined;
   await doctor.save();
 
-  res.status(200).json(new ApiResponse(200, { message: "Email verified successfully" }));
+  const { accessToken, refreshToken } = await generateAccessRefreshTokens(doctor._id);
+
+  res
+    .status(200)
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .json(new ApiResponse(200, { doctorId: doctor._id, accessToken, refreshToken, message: "Email verified successfully" }));
 });
 
 const loginDoctor = asyncHandler(async (req, res) => {
@@ -181,7 +187,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
 
   const decodedToken = jwt.verify(
     incomingToken,
-    process.env.REFRESH_TOKEN_SECRET
+    REFRESH_TOKEN_SECRET
   );
 
 
@@ -244,7 +250,7 @@ const updateDoctor = asyncHandler(async (req, res) => {
   if (gender) doctor.gender = gender;
 
   if (password) {
-    doctor.password = await bcrypt.hash(password, 10);
+    doctor.password = password;
   }
 
   if (req.file?.path) {
@@ -278,15 +284,14 @@ const verifyOtp = asyncHandler(async (req, res) => {
   await doctor.save();
 
   // Generate authentication tokens
-  const accessToken = jwt.sign({ _id: doctor._id }, process.env.ACCESS_TOKEN_SECRET, { expiresIn: process.env.ACCESS_TOKEN_EXPIRY });
-  const refreshToken = jwt.sign({ _id: doctor._id }, process.env.REFRESH_TOKEN_SECRET, { expiresIn: process.env.REFRESH_TOKEN_EXPIRY });
+  const { accessToken, refreshToken } = await generateAccessRefreshTokens(doctor._id);
 
   // Set secure cookies
   return res
     .status(200)
     .cookie("accessToken", accessToken, cookieOptions)
     .cookie("refreshToken", refreshToken, cookieOptions)
-    .json(new ApiResponse(200, { doctorId: doctor._id, message: "OTP verified successfully!" }));
+    .json(new ApiResponse(200, { doctorId: doctor._id, accessToken, refreshToken, message: "OTP verified successfully!" }));
 });
 
 

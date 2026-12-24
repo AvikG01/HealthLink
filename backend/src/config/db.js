@@ -171,8 +171,8 @@ function buildWhereClause(queryObj, paramIdx = 1) {
       const ops = Object.keys(val);
       for (const op of ops) {
         if (op === '$regex') {
-          const pattern = val.$regex;
-          const options = val.$options || '';
+          const pattern = val.$regex instanceof RegExp ? val.$regex.source : String(val.$regex || '');
+          const options = val.$options || (val.$regex instanceof RegExp ? val.$regex.flags : '');
           const caseInsensitive = options.includes('i');
           const likeOp = caseInsensitive ? 'ILIKE' : 'LIKE';
           clauses.push(`data->>'${key}' ${likeOp} $${paramIdx}`);
@@ -281,6 +281,28 @@ async function populateField(doc, path, select, customModel) {
         }
       }
     }
+  } else if (parts.length === 2 && parts[0] === 'initiator' && parts[1] === 'userId') {
+    const initiator = doc.initiator;
+    if (initiator?.userId) {
+      const targetModelName = initiator.userType === 'Doctor' ? 'Doctor' : 'Client';
+      const TargetModel = registeredModels[targetModelName];
+      if (TargetModel) {
+        const refDoc = await TargetModel.findById(initiator.userId);
+        if (refDoc) {
+          let populatedVal = refDoc;
+          if (select) {
+            const selectFields = select.split(' ').map(f => f.trim()).filter(Boolean);
+            const cleanDoc = {};
+            for (const f of selectFields) {
+              cleanDoc[f] = refDoc[f];
+            }
+            cleanDoc._id = refDoc._id;
+            populatedVal = cleanDoc;
+          }
+          initiator.userId = populatedVal;
+        }
+      }
+    }
   } else if (parts.length === 2 && parts[0] === 'participants' && parts[1] === 'userId') {
     const array = doc.participants || [];
     for (const item of array) {
@@ -308,13 +330,43 @@ async function populateField(doc, path, select, customModel) {
   }
 }
 
+function applySelect(doc, selectFields) {
+  if (!doc || !selectFields) return doc;
+  const tokens = String(selectFields).trim().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return doc;
+
+  const exclusions = tokens.filter(t => t.startsWith('-')).map(t => t.slice(1));
+  const inclusions = tokens.filter(t => !t.startsWith('-'));
+
+  if (exclusions.length > 0) {
+    for (const field of exclusions) {
+      delete doc[field];
+      if (doc._initialData) delete doc._initialData[field];
+    }
+  }
+
+  if (inclusions.length > 0) {
+    const keep = new Set(['_id', ...inclusions]);
+    for (const key of Object.keys(doc)) {
+      if (key.startsWith('_') && key !== '_id') continue;
+      if (typeof doc[key] === 'function') continue;
+      if (!keep.has(key)) {
+        delete doc[key];
+      }
+    }
+  }
+
+  return doc;
+}
+
 function createModelClass(modelName, schema) {
   const tableName = modelName.toLowerCase() === 'videocall' ? 'video' : modelName.toLowerCase();
   
   class ModelInstance {
-    constructor(data = {}) {
+    constructor(data = {}, isNew = true) {
       this._id = data._id || data.id || mongoose.Types.ObjectId();
-      this._initialData = JSON.parse(JSON.stringify(data));
+      this._isNew = isNew;
+      this._initialData = isNew ? {} : JSON.parse(JSON.stringify(data));
       
       Object.assign(this, data);
       
@@ -326,6 +378,7 @@ function createModelClass(modelName, schema) {
     }
 
     isModified(field) {
+      if (this._isNew) return this[field] !== undefined;
       return JSON.stringify(this[field]) !== JSON.stringify(this._initialData[field]);
     }
 
@@ -333,10 +386,12 @@ function createModelClass(modelName, schema) {
       if (schema && schema.hooks && schema.hooks.pre && schema.hooks.pre['save']) {
         for (const hookFn of schema.hooks.pre['save']) {
           await new Promise((resolve, reject) => {
-            hookFn.call(this, (err) => {
-              if (err) reject(err);
-              else resolve();
-            });
+            Promise.resolve(
+              hookFn.call(this, (err) => {
+                if (err) reject(err);
+                else resolve();
+              })
+            ).catch(reject);
           });
         }
       }
@@ -366,6 +421,7 @@ function createModelClass(modelName, schema) {
       `;
       await pool.query(sql, [this._id, JSON.stringify(dataToSave)]);
       
+      this._isNew = false;
       this._initialData = JSON.parse(JSON.stringify(dataToSave));
       return this;
     }
@@ -409,11 +465,11 @@ function createModelClass(modelName, schema) {
       const res = await pool.query(`SELECT * FROM ${tableName} WHERE id = $1`, [id.toString()]);
       if (res.rows.length === 0) return null;
       
-      const doc = new ModelInstance(res.rows[0].data);
+      const doc = new ModelInstance(res.rows[0].data, false);
       for (const pathObj of q.populatePaths) {
         await populateField(doc, pathObj);
       }
-      return doc;
+      return applySelect(doc, q.selectFields);
     });
   };
 
@@ -424,11 +480,11 @@ function createModelClass(modelName, schema) {
       const res = await pool.query(sql, where.values);
       if (res.rows.length === 0) return null;
       
-      const doc = new ModelInstance(res.rows[0].data);
+      const doc = new ModelInstance(res.rows[0].data, false);
       for (const pathObj of q.populatePaths) {
         await populateField(doc, pathObj);
       }
-      return doc;
+      return applySelect(doc, q.selectFields);
     });
   };
 
@@ -462,12 +518,13 @@ function createModelClass(modelName, schema) {
       }
 
       const res = await pool.query(sql, where.values);
-      const docs = res.rows.map(row => new ModelInstance(row.data));
+      const docs = res.rows.map(row => new ModelInstance(row.data, false));
       
       for (const doc of docs) {
         for (const pathObj of q.populatePaths) {
           await populateField(doc, pathObj);
         }
+        applySelect(doc, q.selectFields);
       }
       
       return docs;
