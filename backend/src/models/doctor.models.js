@@ -1,6 +1,12 @@
 import mongoose from "../config/db.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import {
+  ACCESS_TOKEN_SECRET,
+  ACCESS_TOKEN_EXPIRY,
+  REFRESH_TOKEN_SECRET,
+  REFRESH_TOKEN_EXPIRY,
+} from "../config/auth.js";
 
 const doctorSchema = new mongoose.Schema(
   {
@@ -85,8 +91,8 @@ doctorSchema.methods.isPasswordCorrect = async function (password) {
 doctorSchema.methods.generateAccessToken = function () {
   return jwt.sign(
     { _id: this._id, email: this.email, userType: "Doctor", tokenVersion: this.tokenVersion },
-    process.env.ACCESS_TOKEN_SECRET,
-    { expiresIn: process.env.ACCESS_TOKEN_EXPIRY }
+    ACCESS_TOKEN_SECRET,
+    { expiresIn: ACCESS_TOKEN_EXPIRY }
   );
 };
 
@@ -94,8 +100,8 @@ doctorSchema.methods.generateAccessToken = function () {
 doctorSchema.methods.generateRefreshToken = function () {
   return jwt.sign(
     { _id: this._id },
-    process.env.REFRESH_TOKEN_SECRET,
-    { expiresIn: process.env.REFRESH_TOKEN_EXPIRY }
+    REFRESH_TOKEN_SECRET,
+    { expiresIn: REFRESH_TOKEN_EXPIRY }
   );
 };
 

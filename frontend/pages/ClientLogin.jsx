@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import useClientAuthStore from '../store/clientAuthStore';
 import { useTheme } from '../context/ThemeContext';
 
-const ClientLogin = () => {
+const ClientLogin = ({ onSuccess }) => {
   const navigate = useNavigate();
   const { theme } = useTheme();
-  const { login, client, error, isLoading, clearError } = useClientAuthStore();
+  const { login, client, error, isLoggingIn, clearError } = useClientAuthStore();
   
   const [formData, setFormData] = useState({
     email: '',
@@ -62,6 +62,7 @@ const ClientLogin = () => {
     });
     
     if (result.success) {
+      onSuccess?.();
       navigate('/clientdashboard');
     }
   };
@@ -158,16 +159,16 @@ const ClientLogin = () => {
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               type="submit"
-              disabled={isLoading}
+              disabled={isLoggingIn}
               className={`group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white ${
                 theme === 'dark'
                   ? 'bg-blue-500 hover:bg-blue-600'
                   : 'bg-blue-600 hover:bg-blue-700'
               } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-300 ${
-                isLoading ? 'opacity-70 cursor-not-allowed' : ''
+                isLoggingIn ? 'opacity-70 cursor-not-allowed' : ''
               }`}
             >
-              {isLoading ? (
+              {isLoggingIn ? (
                 <span className="flex items-center">Signing in...</span>
               ) : (
                 "Sign in"

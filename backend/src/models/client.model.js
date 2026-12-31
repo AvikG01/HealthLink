@@ -1,7 +1,12 @@
 import mongoose from "../config/db.js";
-
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import {
+  ACCESS_TOKEN_SECRET,
+  ACCESS_TOKEN_EXPIRY,
+  REFRESH_TOKEN_SECRET,
+  REFRESH_TOKEN_EXPIRY,
+} from "../config/auth.js";
 
 const clientSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
@@ -38,16 +43,16 @@ clientSchema.methods.isPasswordCorrect = async function (password) {
 clientSchema.methods.generateAccessToken = function () {
   return jwt.sign(
     { _id: this._id, email: this.email, userType: "Client", tokenVersion: this.tokenVersion },
-    process.env.ACCESS_TOKEN_SECRET,
-    { expiresIn: process.env.ACCESS_TOKEN_EXPIRY }
+    ACCESS_TOKEN_SECRET,
+    { expiresIn: ACCESS_TOKEN_EXPIRY }
   );
 };
 
 clientSchema.methods.generateRefreshToken = function () {
   return jwt.sign(
     { _id: this._id },
-    process.env.REFRESH_TOKEN_SECRET,
-    { expiresIn: process.env.REFRESH_TOKEN_EXPIRY }
+    REFRESH_TOKEN_SECRET,
+    { expiresIn: REFRESH_TOKEN_EXPIRY }
   );
 };
 

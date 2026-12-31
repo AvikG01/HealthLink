@@ -170,7 +170,7 @@ const DoctorSignup = () => {
           otp: result.error || 'Invalid OTP. Please try again.'
         });
       }
-    } catch (err) {
+    } catch (_err) {
       setFormErrors({
         ...formErrors,
         otp: 'Error verifying OTP. Please try again.'
@@ -202,7 +202,7 @@ const DoctorSignup = () => {
           emailCode: result.error || "Invalid verification code. Please try again.",
         });
       }
-    } catch (err) {
+    } catch (_err) {
       setFormErrors({
         ...formErrors,
         emailCode: "Error verifying email. Please try again.",

@@ -3,10 +3,13 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import jwt from "jsonwebtoken";
-import bcrypt from "bcryptjs";
 import nodemailer from "nodemailer";
 import { uploadToCloud } from "../utils/cloudinary.js";
 import { sendOtp } from "../utils/sendotp.js";
+import {
+  EMAIL_SECRET,
+  REFRESH_TOKEN_SECRET,
+} from "../config/auth.js";
 
 const generateOTP = () => Math.floor(100000 + Math.random() * 900000).toString();
 
@@ -59,10 +62,11 @@ const registerClient = asyncHandler(async (req, res) => {
   const existingClient = await Client.findOne({ $or: [{ email }, { phone }] });
   if (existingClient) throw new ApiError(400, "Email or phone already exists");
 
-  const avatar = req.file?.path ? (await uploadToCloud(req.file.path)).url : "";
+  const avatarUpload = req.file?.path ? await uploadToCloud(req.file.path) : null;
+  const avatar = avatarUpload?.url || "";
   const otp = generateOTP();
   const otpExpires = new Date(Date.now() + 5 * 60 * 1000);
-  const verificationToken = jwt.sign({ email }, process.env.EMAIL_SECRET, { expiresIn: "1d" });
+  const verificationToken = jwt.sign({ email }, EMAIL_SECRET, { expiresIn: "1d" });
 
   // Send SMS OTP (non-blocking — don't crash registration if Twilio fails)
   sendOtp(phone, otp).catch((err) => {
@@ -107,12 +111,13 @@ const registerClient = asyncHandler(async (req, res) => {
   }
 
   const { accessToken, refreshToken } = await generateAccessRefreshTokens(client._id);
+  const safeClient = await Client.findById(client._id).select("-password -refreshToken -otp -otpExpires -verificationToken");
 
   return res
     .status(201)
     .cookie("accessToken", accessToken, cookieOptions)
     .cookie("refreshToken", refreshToken, cookieOptions)
-    .json(new ApiResponse(201, client, "Client registered successfully!"));
+    .json(new ApiResponse(201, safeClient, "Client registered successfully!"));
 });
 
 // ✅ Clean loginClient — no redundant save!
@@ -158,7 +163,13 @@ const verifyEmail = asyncHandler(async (req, res) => {
   client.otpExpires = undefined;
   await client.save();
 
-  res.status(200).json(new ApiResponse(200, { message: "Email verified successfully" }));
+  const { accessToken, refreshToken } = await generateAccessRefreshTokens(client._id);
+
+  res
+    .status(200)
+    .cookie("accessToken", accessToken, cookieOptions)
+    .cookie("refreshToken", refreshToken, cookieOptions)
+    .json(new ApiResponse(200, { clientId: client._id, accessToken, refreshToken, message: "Email verified successfully" }));
 });
 
 const logoutClient = asyncHandler(async (req, res) => {
@@ -179,24 +190,33 @@ const updateClient = asyncHandler(async (req, res) => {
   const client = await Client.findById(req.client._id);
   if (!client) throw new ApiError(404, "Client not found");
 
-  if (email !== client.email || phone !== client.phone) {
+  if ((email && email !== client.email) || (phone && phone !== client.phone)) {
     const existingClient = await Client.findOne({ $or: [{ email }, { phone }], _id: { $ne: client._id } });
     if (existingClient) throw new ApiError(400, "Email or phone already in use");
   }
 
-  if (password) client.password = await bcrypt.hash(password, 10);
-  if (req.file?.path) client.avatar = (await uploadToCloud(req.file.path)).url;
-  Object.assign(client, { name, email, phone, age, gender });
+  if (password) client.password = password;
+  if (req.file?.path) {
+    const avatarUpload = await uploadToCloud(req.file.path);
+    if (!avatarUpload) throw new ApiError(500, "Avatar upload failed");
+    client.avatar = avatarUpload.url;
+  }
+  if (name !== undefined) client.name = name;
+  if (email !== undefined) client.email = email;
+  if (phone !== undefined) client.phone = phone;
+  if (age !== undefined) client.age = age;
+  if (gender !== undefined) client.gender = gender;
 
   await client.save();
-  return res.status(200).json(new ApiResponse(200, client, "Client updated successfully"));
+  const updatedClient = await Client.findById(client._id).select("-password -refreshToken -otp -otpExpires -verificationToken");
+  return res.status(200).json(new ApiResponse(200, updatedClient, "Client updated successfully"));
 });
 
 const refreshAccessToken = asyncHandler(async (req, res) => {
   const incomingToken = req.cookies.refreshToken || req.body.refreshToken;
   if (!incomingToken) throw new ApiError(401, "Unauthorized request");
 
-  const decodedToken = jwt.verify(incomingToken, process.env.REFRESH_TOKEN_SECRET);
+  const decodedToken = jwt.verify(incomingToken, REFRESH_TOKEN_SECRET);
   const client = await Client.findById(decodedToken._id);
   if (!client || incomingToken !== client.refreshToken) throw new ApiError(401, "Invalid or expired refresh token");
 
@@ -223,14 +243,13 @@ const verifyOtp = asyncHandler(async (req, res) => {
   client.otpExpires = null;
   await client.save();
 
-  const accessToken = jwt.sign({ _id: client._id }, process.env.ACCESS_TOKEN_SECRET, { expiresIn: process.env.ACCESS_TOKEN_EXPIRY });
-  const refreshToken = jwt.sign({ _id: client._id }, process.env.REFRESH_TOKEN_SECRET, { expiresIn: process.env.REFRESH_TOKEN_EXPIRY });
+  const { accessToken, refreshToken } = await generateAccessRefreshTokens(client._id);
 
   return res
     .status(200)
     .cookie("accessToken", accessToken, cookieOptions)
     .cookie("refreshToken", refreshToken, cookieOptions)
-    .json(new ApiResponse(200, { clientId: client._id, message: "OTP verified successfully!" }));
+    .json(new ApiResponse(200, { clientId: client._id, accessToken, refreshToken, message: "OTP verified successfully!" }));
 });
 
 const getCurrentClient = asyncHandler(async (req, res) => {
@@ -275,7 +294,7 @@ const getAllClients = asyncHandler(async (req, res) => {
 });
 
 const getClientById = asyncHandler(async (req, res) => {
-  const { clientId } = req.params;
+  const clientId = req.params.id || req.params.clientId;
   if (!clientId) throw new ApiError(400, "Client ID is required");
 
   const client = await Client.findById(clientId).select("-password -refreshToken -otp -otpExpires -verificationToken");

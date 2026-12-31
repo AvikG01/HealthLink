@@ -10,7 +10,6 @@ const ScheduleManagement = () => {
 
   const { isAuthenticated, currentDoctor,getCurrentDoctor } = useDoctorAuthStore();
   const [activeTab, setActiveTab] = useState('create');
-  const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
   
@@ -105,7 +104,7 @@ useEffect(() => {
       } else {
         setMessage({ text: data.message || 'Failed to create schedule', type: 'error' });
       }
-    } catch (error) {
+    } catch (_error) {
       setMessage({ text: 'Network error occurred', type: 'error' });
     }
     setLoading(false);
@@ -140,7 +139,7 @@ useEffect(() => {
         setCurrentSchedule(null);
         setMessage({ text: data.message || 'No schedule found', type: 'error' });
       }
-    } catch (error) {
+    } catch (_error) {
       setMessage({ text: 'Network error occurred', type: 'error' });
     }
     setLoading(false);

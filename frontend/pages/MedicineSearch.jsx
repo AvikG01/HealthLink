@@ -195,7 +195,7 @@ export default function MedicineSearch() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
-                      {meds.map((med, index) => (
+                      {meds.map((med) => (
                         <tr key={med._id} className="hover:bg-gray-50 transition-colors duration-150">
                           <td className="px-6 py-4">
                             <div className="flex items-start">

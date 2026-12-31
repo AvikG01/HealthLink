@@ -41,7 +41,7 @@ export const useChatIntegration = () => {
 export const useStartConversation = () => {
   const { startConversation, setCurrentConversation } = useChatStore();
   
-  const startChatWithDoctor = async (doctorId, doctorName) => {
+  const startChatWithDoctor = async (doctorId) => {
     try {
       const result = await startConversation(doctorId, 'doctor');
       

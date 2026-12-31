@@ -65,21 +65,48 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-    
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const requestUrl = originalRequest?.url || "";
+    const isAuthEndpoint =
+      requestUrl.includes("/login") ||
+      requestUrl.includes("/register") ||
+      requestUrl.includes("/refresh-token");
+
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthEndpoint) {
       originalRequest._retry = true;
 
+      const isDoctorSession = Boolean(
+        localStorage.getItem("doctorId") || localStorage.getItem("doctorAccessToken")
+      );
+      const refreshPath = isDoctorSession ? "/doctor/refresh-token" : "/client/refresh-token";
+
       try {
-        await axios.post(
-          `${import.meta.env.VITE_API_URL || "http://localhost:5000"}/client/refresh-token`,
+        const refreshRes = await axios.post(
+          `${import.meta.env.VITE_API_URL || "http://localhost:5000"}${refreshPath}`,
           {},
           { withCredentials: true }
         );
 
+        const { accessToken, refreshToken } = refreshRes.data?.data || {};
+        if (isDoctorSession) {
+          if (accessToken) localStorage.setItem("doctorAccessToken", accessToken);
+          if (refreshToken) localStorage.setItem("doctorRefreshToken", refreshToken);
+        } else {
+          if (accessToken) localStorage.setItem("clientAccessToken", accessToken);
+          if (refreshToken) localStorage.setItem("clientRefreshToken", refreshToken);
+        }
+
         return axiosInstance(originalRequest);
       } catch (refreshError) {
         console.error("Token refresh failed:", refreshError);
-        localStorage.removeItem("clientId");
+        if (isDoctorSession) {
+          localStorage.removeItem("doctorId");
+          localStorage.removeItem("doctorAccessToken");
+          localStorage.removeItem("doctorRefreshToken");
+        } else {
+          localStorage.removeItem("clientId");
+          localStorage.removeItem("clientAccessToken");
+          localStorage.removeItem("clientRefreshToken");
+        }
         return Promise.reject(refreshError);
       }
     }

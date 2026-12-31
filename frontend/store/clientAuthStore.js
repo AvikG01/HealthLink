@@ -65,7 +65,7 @@ const useClientAuthStore = create((set) => ({
         { withCredentials: true }
       );
 
-      const { accessToken, refreshToken } = response.data;
+      const { accessToken, refreshToken } = response.data?.data || {};
 
       // Store tokens in localStorage if returned after OTP verification
       if (accessToken) localStorage.setItem("clientAccessToken", accessToken);
@@ -100,13 +100,13 @@ const useClientAuthStore = create((set) => ({
         { withCredentials: true }
       );
 
-      const { accessToken, refreshToken } = response.data;
+      const { accessToken, refreshToken } = response.data?.data || {};
 
       // Store tokens in localStorage if returned
       if (accessToken) localStorage.setItem("clientAccessToken", accessToken);
       if (refreshToken) localStorage.setItem("clientRefreshToken", refreshToken);
 
-      set({ isLoading: false });
+      set({ isLoading: false, isAuthenticated: true });
       toast.success("Email verified successfully!");
       return { success: true, message: response.data.data.message };
     } catch (error) {

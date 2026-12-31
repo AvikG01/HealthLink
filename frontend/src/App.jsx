@@ -1,11 +1,10 @@
-import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, RouterProvider } from 'react-router-dom';
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import DoctorLogin from '../pages/DoctorLogin';
 import DoctorSignup from '../pages/DoctorSignup';
 import DoctorDashboard from '../pages/DoctorDashboard';
 import { ThemeProvider } from '../context/ThemeContext';
-import useDoctorAuthStore from '../store/doctorAuthStore';
 import ClientDashboard from '../pages/ClientDashboard';
 import HomePage from '../pages/HomePage';
 import DoctorProfile from '../components/DoctorProfile';
@@ -44,7 +43,7 @@ function App() {
             <Route path="/doctorschedule" element={<ScheduleManagement />} />
             <Route path="/bookappointment" element={<PatientBookingPortal />} />
             <Route path="/clientappointments" element={<PatientBookingPortal />} />
-            {/* Redirect to home if no route matches */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </Router>

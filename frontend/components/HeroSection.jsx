@@ -288,17 +288,6 @@ const HeroSection = () => {
       })
     );
     
-    // Function to pause/resume animations
-    const toggleAnimations = (play) => {
-      animations.forEach(anim => {
-        if (play) {
-          anim.play();
-        } else {
-          anim.pause();
-        }
-      });
-    };
-    
     // Enhanced mouse interaction
     let mouseX = 0;
     let mouseY = 0;

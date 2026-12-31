@@ -1,11 +1,20 @@
 import { v2 as cloud } from "cloudinary";
 import fs from "fs";
+import path from "path";
 
-cloud.config({
-  cloud_name: process.env.CLOUDINARY_NAME,
-  api_key: process.env.CLOUDINARY_KEY,
-  api_secret: process.env.CLOUDINARY_SECRET,
-});
+const isCloudinaryConfigured = Boolean(
+  process.env.CLOUDINARY_NAME &&
+  process.env.CLOUDINARY_KEY &&
+  process.env.CLOUDINARY_SECRET
+);
+
+if (isCloudinaryConfigured) {
+  cloud.config({
+    cloud_name: process.env.CLOUDINARY_NAME,
+    api_key: process.env.CLOUDINARY_KEY,
+    api_secret: process.env.CLOUDINARY_SECRET,
+  });
+}
 
 const deleteLocalFile = (path) => {
   try {
@@ -17,6 +26,15 @@ const deleteLocalFile = (path) => {
 };
 
 const uploadToCloud = async (localPath) => {
+  if (!localPath) return null;
+
+  if (!isCloudinaryConfigured) {
+    const port = process.env.PORT || 5000;
+    return {
+      url: `http://localhost:${port}/temp/${encodeURIComponent(path.basename(localPath))}`,
+    };
+  }
+
   try {
     console.log("Uploading file to Cloudinary:", localPath);
     const res = await cloud.uploader.upload(localPath, {

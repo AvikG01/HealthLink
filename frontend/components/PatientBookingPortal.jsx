@@ -149,7 +149,7 @@ const PatientBookingPortal = () => {
   };
 
   // Create Razorpay order
-  const createRazorpayOrder = async (slotRequestId, amount) => {
+  const createRazorpayOrder = async (slotRequestId) => {
     try {
       const response = await fetch(`${API_BASE_URL}/payments/order`, {
         method: 'POST',

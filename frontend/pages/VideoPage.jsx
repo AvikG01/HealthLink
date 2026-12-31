@@ -67,13 +67,11 @@ function VideoPage() {
     const pendingIceRef = useRef([]);
 
     const {
-        doctor,
         checkAuth: checkDoctorAuth,
         getAllDoctors,
     } = useDoctorAuthStore();
 
     const {
-        client,
         checkAuth: checkClientAuth,
         getAllClients,
     } = useClientAuthStore();

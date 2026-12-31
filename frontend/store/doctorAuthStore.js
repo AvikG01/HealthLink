@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { io } from "socket.io-client";
 import toast from "react-hot-toast";
 import { axiosInstance } from "../utils/axois";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -65,6 +64,10 @@ const useDoctorAuthStore = create((set, get) => ({
         { withCredentials: true }
       );
 
+      const { accessToken, refreshToken } = response.data?.data || {};
+      if (accessToken) localStorage.setItem("doctorAccessToken", accessToken);
+      if (refreshToken) localStorage.setItem("doctorRefreshToken", refreshToken);
+
       // After OTP verification, tokens are set as HTTP-only cookies by the backend
       set({
         isLoading: false,
@@ -97,7 +100,11 @@ const useDoctorAuthStore = create((set, get) => ({
         }
       );
 
-      set({ isLoading: false });
+      const { accessToken, refreshToken } = response.data?.data || {};
+      if (accessToken) localStorage.setItem("doctorAccessToken", accessToken);
+      if (refreshToken) localStorage.setItem("doctorRefreshToken", refreshToken);
+
+      set({ isLoading: false, isAuthenticated: true });
       toast.success("Email verified successfully!");
       return { success: true, message: response.data.data.message };
     } catch (error) {

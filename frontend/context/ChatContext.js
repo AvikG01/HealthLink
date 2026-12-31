@@ -7,7 +7,7 @@ const ChatContext = createContext();
 
 export const useChat = () => useContext(ChatContext);
 
-export const ChatProvider = ({ children, currentUser }) => {
+export const ChatProvider = ({ children }) => {
   const [chats, setChats] = useState([]);
   const [activeChat, setActiveChat] = useState(null);
   const [messages, setMessages] = useState([]);

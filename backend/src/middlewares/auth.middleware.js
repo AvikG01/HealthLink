@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import Doctor from "../models/doctor.models.js";
 import Client from "../models/client.model.js";
 import { ApiError } from "../utils/ApiError.js";
+import { ACCESS_TOKEN_SECRET } from "../config/auth.js";
 
 
 export const isAuthenticated = async (req, res, next) => {
@@ -18,7 +19,7 @@ export const isAuthenticated = async (req, res, next) => {
     }
     
     // Verify the token
-    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    const decoded = jwt.verify(token, ACCESS_TOKEN_SECRET);
     
     // Check if user exists in either Doctor or Client collection
     let user = await Doctor.findById(decoded._id).select("-password -refreshToken");
